@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>trading-risk-monitor — live demo</title>
+<meta name="description" content="Replay of a simulated 30-day prop-firm challenge through the trading-risk-monitor engine.">
+<style>
+  :root {
+    --bg: #0f1115; --panel: #171a21; --line: #262b36; --text: #e6e9ef;
+    --muted: #98a2b3; --ok: #3fb950; --warn: #d29922; --soft: #db6d28;
+    --hard: #f85149; --accent: #58a6ff; --equity: #58a6ff;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #f6f8fa; --panel: #ffffff; --line: #d8dee4; --text: #1f2328;
+      --muted: #656d76; --ok: #1a7f37; --warn: #9a6700; --soft: #bc4c00;
+      --hard: #cf222e; --accent: #0969da; --equity: #0969da;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.55 ui-sans-serif, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 18px 60px; }
+  header { border-bottom: 1px solid var(--line); padding-bottom: 18px; margin-bottom: 20px; }
+  h1 { font-size: 22px; margin: 0 0 6px; letter-spacing: -0.01em; }
+  h1 code { font-size: 20px; color: var(--accent); }
+  .sub { color: var(--muted); font-size: 14px; margin: 0; }
+  .sub a { color: var(--accent); }
+  .banner {
+    margin: 14px 0 0; padding: 9px 12px; border-radius: 6px; font-size: 13px;
+    background: color-mix(in srgb, var(--warn) 14%, transparent);
+    border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent);
+  }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 16px; }
+  button, select {
+    background: var(--panel); color: var(--text); border: 1px solid var(--line);
+    border-radius: 6px; padding: 7px 13px; font-size: 14px; cursor: pointer;
+    font-family: inherit;
+  }
+  button:hover, select:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  input[type=range] { flex: 1; min-width: 180px; accent-color: var(--accent); }
+  .grid { display: grid; grid-template-columns: 1fr 320px; gap: 16px; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; }
+  .panel h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em;
+              color: var(--muted); margin: 0 0 12px; font-weight: 600; }
+  canvas { width: 100%; height: 340px; display: block; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; font-size: 12px; color: var(--muted); }
+  .swatch { display: inline-block; width: 18px; height: 3px; vertical-align: middle; margin-right: 5px; border-radius: 2px; }
+  .stat-row { display: flex; justify-content: space-between; align-items: baseline;
+              padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .stat-row:last-child { border-bottom: 0; }
+  .stat-row .k { color: var(--muted); }
+  .stat-row .v { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .badge { display: inline-block; padding: 4px 12px; border-radius: 999px;
+           font-size: 13px; font-weight: 700; letter-spacing: .04em; }
+  .b-ok   { background: color-mix(in srgb, var(--ok) 18%, transparent);   color: var(--ok); }
+  .b-warn { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn); }
+  .b-soft { background: color-mix(in srgb, var(--soft) 18%, transparent); color: var(--soft); }
+  .b-hard { background: color-mix(in srgb, var(--hard) 20%, transparent); color: var(--hard); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; color: var(--muted); font-weight: 600; padding: 6px 8px 6px 0;
+       border-bottom: 1px solid var(--line); font-size: 12px; }
+  td { padding: 7px 8px 7px 0; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  tr:last-child td { border-bottom: 0; }
+  .bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; min-width: 70px; }
+  .bar > i { display: block; height: 100%; border-radius: 3px; transition: width .15s linear; }
+  .pct { font-variant-numeric: tabular-nums; text-align: right; width: 46px; color: var(--muted); }
+  .log { max-height: 210px; overflow-y: auto; font-size: 13px; }
+  .log div { padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .log div:last-child { border-bottom: 0; }
+  .log .tag { font-weight: 700; margin-right: 6px; }
+  footer { margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--line);
+           color: var(--muted); font-size: 13px; }
+  footer a { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1><code>trading-risk-monitor</code> — live demo</h1>
+  <p class="sub">
+    A 30-day prop-firm challenge replayed through the real engine.
+    <a href="https://github.com/pthaicapital/trading-risk-monitor">Source on GitHub</a>
+  </p>
+  <div class="banner">
+    <strong>Simulated data.</strong> No live account, no broker connection, no real money and
+    nothing to log in to. Every frame below was produced by running the actual
+    <code>RiskMonitor</code> over a seeded price path
+    (<code>docs/generate_demo.py</code>) — the page only replays it, so what you see cannot
+    drift from what the library does.
+  </div>
+</header>
+
+<div class="controls">
+  <button id="play" class="primary">Play</button>
+  <button id="reset">Reset</button>
+  <select id="scenario">
+    <option value="ftmo">FTMO — 10% static drawdown</option>
+    <option value="trailing">Generic firm — 6% trailing drawdown</option>
+  </select>
+  <select id="speed">
+    <option value="120">1x</option>
+    <option value="60" selected>2x</option>
+    <option value="25">5x</option>
+  </select>
+  <input type="range" id="scrub" min="0" value="0" step="1">
+</div>
+
+<div class="grid">
+  <div>
+    <div class="panel">
+      <h2>Equity vs floors</h2>
+      <canvas id="chart" width="1600" height="680"></canvas>
+      <div class="legend">
+        <span><i class="swatch" style="background:var(--equity)"></i>Equity</span>
+        <span><i class="swatch" style="background:var(--hard)"></i>Firm max-drawdown floor</span>
+        <span><i class="swatch" style="background:var(--soft)"></i>Guard drawdown floor</span>
+        <span><i class="swatch" style="background:var(--warn)"></i>Guard daily-loss floor</span>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:16px">
+      <h2>Rule status</h2>
+      <table>
+        <thead><tr><th>Rule</th><th>Budget used</th><th class="pct"></th><th>Detail</th></tr></thead>
+        <tbody id="rules"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div>
+    <div class="panel">
+      <h2>Account</h2>
+      <div class="stat-row"><span class="k">Status</span><span class="v"><span id="badge" class="badge b-ok">OK</span></span></div>
+      <div class="stat-row"><span class="k">Equity</span><span class="v" id="equity">—</span></div>
+      <div class="stat-row"><span class="k">P&amp;L</span><span class="v" id="pnl">—</span></div>
+      <div class="stat-row"><span class="k">Day</span><span class="v" id="day">—</span></div>
+      <div class="stat-row"><span class="k">Server time</span><span class="v" id="time">—</span></div>
+      <div class="stat-row"><span class="k">Open positions</span><span class="v" id="positions">—</span></div>
+      <div class="stat-row"><span class="k">New entries</span><span class="v" id="canopen">—</span></div>
+    </div>
+
+    <div class="panel" style="margin-top:16px">
+      <h2>Limits</h2>
+      <div class="stat-row"><span class="k">Firm daily loss</span><span class="v" id="fd">—</span></div>
+      <div class="stat-row"><span class="k">Guard daily stop</span><span class="v" id="gd">—</span></div>
+      <div class="stat-row"><span class="k">Firm max drawdown</span><span class="v" id="fm">—</span></div>
+      <div class="stat-row"><span class="k">Guard drawdown stop</span><span class="v" id="gm">—</span></div>
+      <div class="stat-row"><span class="k">Drawdown mode</span><span class="v" id="mode">—</span></div>
+    </div>
+
+    <div class="panel" style="margin-top:16px">
+      <h2>Event log</h2>
+      <div class="log" id="log"><div style="color:var(--muted)">Press Play.</div></div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  Guard thresholds sit below the firm's published limits so the gap absorbs slippage and
+  fill delay. Firm rules reproduced from public documentation as of 2026-08 and may be out of
+  date; not affiliated with any proprietary trading firm.
+  <a href="https://github.com/pthaicapital/trading-risk-monitor#what-the-buffer-buys-you">How the buffer is sized →</a>
+</footer>
+
+</div>
+
+<script>
+const SEV = { ok: 'ok', warn: 'warn', soft: 'soft', hard: 'hard' };
+const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const money = (v) => v.toLocaleString('en-US', { maximumFractionDigits: 0 });
+
+let DATA = null, scen = null, idx = 0, timer = null, shownEvents = 0;
+
+const el = (id) => document.getElementById(id);
+const canvas = el('chart'), ctx = canvas.getContext('2d');
+
+fetch('demo_data.json')
+  .then((r) => r.json())
+  .then((d) => { DATA = d; load('ftmo'); })
+  .catch(() => {
+    el('log').innerHTML = '<div style="color:var(--hard)">Could not load demo_data.json. '
+      + 'Run <code>python docs/generate_demo.py</code>.</div>';
+  });
+
+function load(name) {
+  scen = DATA.scenarios[name];
+  idx = 0; shownEvents = 0;
+  el('scrub').max = scen.frames.length - 1;
+  el('fd').textContent = scen.firmDailyLossPct.toFixed(1) + '%';
+  el('gd').textContent = scen.guardDailyLossPct.toFixed(1) + '%';
+  el('fm').textContent = scen.firmMaxDrawdownPct.toFixed(1) + '%';
+  el('gm').textContent = scen.guardMaxDrawdownPct.toFixed(1) + '%';
+  el('mode').textContent = scen.drawdownMode;
+  el('log').innerHTML = '<div style="color:var(--muted)">Press Play.</div>';
+  render();
+}
+
+// Trailing floors follow the running equity peak; static ones never move.
+// Computing it here keeps the chart honest about which regime is in play.
+function floorsAt(i) {
+  const guardPct = scen.guardMaxDrawdownPct / 100;
+  const firmPct = scen.firmMaxDrawdownPct / 100;
+  if (scen.drawdownMode !== 'trailing') {
+    return { guard: scen.staticFloor, firm: scen.firmFloor };
+  }
+  let peak = scen.initialBalance;
+  for (let k = 0; k <= i; k++) peak = Math.max(peak, scen.frames[k].equity);
+  return { guard: peak * (1 - guardPct), firm: peak * (1 - firmPct) };
+}
+
+function drawChart(i) {
+  const dpr = window.devicePixelRatio || 1;
+  const w = canvas.clientWidth, h = 340;
+  if (canvas.width !== w * dpr) { canvas.width = w * dpr; canvas.height = h * dpr; }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+
+  const pad = { l: 58, r: 12, t: 12, b: 24 };
+  const plotW = w - pad.l - pad.r, plotH = h - pad.t - pad.b;
+  const n = scen.frames.length;
+
+  const floors = [];
+  let lo = Infinity, hi = -Infinity;
+  for (let k = 0; k < n; k++) {
+    const f = floorsAt(k); floors.push(f);
+    lo = Math.min(lo, scen.frames[k].equity, f.firm);
+    hi = Math.max(hi, scen.frames[k].equity);
+  }
+  const padY = (hi - lo) * 0.08 || 500;
+  lo -= padY; hi += padY;
+
+  const X = (k) => pad.l + (k / (n - 1)) * plotW;
+  const Y = (v) => pad.t + plotH - ((v - lo) / (hi - lo)) * plotH;
+
+  // grid + y axis
+  ctx.strokeStyle = css('--line'); ctx.fillStyle = css('--muted');
+  ctx.lineWidth = 1; ctx.font = '11px ui-monospace, monospace'; ctx.textAlign = 'right';
+  for (let g = 0; g <= 4; g++) {
+    const v = lo + (hi - lo) * (g / 4), y = Y(v);
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+    ctx.fillText(money(v), pad.l - 8, y + 4);
+  }
+
+  const line = (get, colour, dash) => {
+    ctx.beginPath(); ctx.setLineDash(dash || []);
+    ctx.strokeStyle = colour; ctx.lineWidth = 1.5;
+    for (let k = 0; k <= i; k++) {
+      const y = Y(get(k));
+      k === 0 ? ctx.moveTo(X(k), y) : ctx.lineTo(X(k), y);
+    }
+    ctx.stroke(); ctx.setLineDash([]);
+  };
+
+  line((k) => floors[k].firm, css('--hard'), [5, 4]);
+  line((k) => floors[k].guard, css('--soft'), [3, 3]);
+  line((k) => scen.frames[k].dayOpen * (1 - scen.guardDailyLossPct / 100), css('--warn'), [2, 4]);
+
+  // equity, drawn last so it sits on top
+  ctx.beginPath(); ctx.strokeStyle = css('--equity'); ctx.lineWidth = 2;
+  for (let k = 0; k <= i; k++) {
+    const y = Y(scen.frames[k].equity);
+    k === 0 ? ctx.moveTo(X(k), y) : ctx.lineTo(X(k), y);
+  }
+  ctx.stroke();
+
+  // hard-stop markers
+  ctx.fillStyle = css('--hard');
+  for (const e of scen.events) {
+    if (e.severity !== 'hard' || e.t > i) continue;
+    ctx.beginPath(); ctx.arc(X(e.t), Y(scen.frames[e.t].equity), 4, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // current position marker
+  const f = scen.frames[i];
+  ctx.fillStyle = css('--' + SEV[f.severity]);
+  ctx.beginPath(); ctx.arc(X(i), Y(f.equity), 5, 0, Math.PI * 2); ctx.fill();
+}
+
+function render() {
+  const f = scen.frames[idx];
+  drawChart(idx);
+
+  const badge = el('badge');
+  badge.className = 'badge b-' + SEV[f.severity];
+  badge.textContent = { ok: 'OK', warn: 'WARNING', soft: 'SOFT STOP', hard: 'HARD STOP' }[f.severity];
+
+  const pnl = f.equity - scen.initialBalance;
+  el('equity').textContent = money(f.equity);
+  el('pnl').textContent = (pnl >= 0 ? '+' : '') + money(pnl)
+    + '  (' + (pnl / scen.initialBalance * 100).toFixed(2) + '%)';
+  el('pnl').style.color = pnl >= 0 ? css('--ok') : css('--hard');
+  el('day').textContent = f.day + ' / 30';
+  el('time').textContent = f.time;
+  el('positions').textContent = f.positions;
+  el('canopen').textContent = f.mustFlatten ? 'Flatten now' : (f.canOpen ? 'Allowed' : 'Blocked');
+  el('canopen').style.color = f.canOpen ? css('--ok') : css('--hard');
+  el('scrub').value = idx;
+
+  el('rules').innerHTML = f.rules.map((r) => {
+    const pct = Math.min(r.usage, 1.2) * 100;
+    const colour = css('--' + SEV[r.severity]);
+    return `<tr>
+      <td style="white-space:nowrap">${r.rule.replace(/_/g, ' ')}</td>
+      <td><div class="bar"><i style="width:${Math.min(pct, 100)}%;background:${colour}"></i></div></td>
+      <td class="pct">${(r.usage * 100).toFixed(0)}%</td>
+      <td style="color:var(--muted)">${r.message}</td>
+    </tr>`;
+  }).join('');
+
+  const due = scen.events.filter((e) => e.t <= idx);
+  if (due.length !== shownEvents) {
+    shownEvents = due.length;
+    el('log').innerHTML = due.slice().reverse().map((e) => {
+      const colour = css('--' + SEV[e.severity]);
+      const label = e.severity === 'hard' ? 'HARD' : 'SOFT';
+      return `<div><span class="tag" style="color:${colour}">${label}</span>`
+        + `<span style="color:var(--muted)">day ${scen.frames[e.t].day}</span> — ${e.text}</div>`;
+    }).join('') || '<div style="color:var(--muted)">No breaches yet.</div>';
+  }
+}
+
+function play() {
+  if (timer) { stop(); return; }
+  if (idx >= scen.frames.length - 1) { idx = 0; shownEvents = -1; }
+  el('play').textContent = 'Pause';
+  timer = setInterval(() => {
+    idx++;
+    if (idx >= scen.frames.length - 1) { idx = scen.frames.length - 1; render(); stop(); return; }
+    render();
+  }, Number(el('speed').value));
+}
+function stop() { clearInterval(timer); timer = null; el('play').textContent = 'Play'; }
+
+el('play').onclick = play;
+el('reset').onclick = () => { stop(); idx = 0; shownEvents = -1; render(); };
+el('scenario').onchange = (e) => { stop(); load(e.target.value); };
+el('speed').onchange = () => { if (timer) { stop(); play(); } };
+el('scrub').oninput = (e) => { stop(); idx = Number(e.target.value); shownEvents = -1; render(); };
+window.addEventListener('resize', () => scen && render());
+</script>
+</body>
+</html>

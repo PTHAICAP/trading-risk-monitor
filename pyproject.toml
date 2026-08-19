@@ -1,0 +1,67 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "trading-risk-monitor"
+version = "0.1.0"
+description = "Real-time drawdown tracking and prop-firm rule enforcement for trading accounts"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Pham Nguyen Hong Thai", email = "pnhongthai098@gmail.com" }]
+keywords = [
+    "trading", "risk-management", "drawdown", "prop-firm", "ftmo",
+    "position-sizing", "kelly-criterion", "metatrader", "quantitative-finance",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Financial and Insurance Industry",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Office/Business :: Financial :: Investment",
+    "Typing :: Typed",
+]
+# No runtime dependencies on purpose: this package is meant to sit inside a
+# live trading loop, where every extra import is another thing that can break
+# at 3am on a VPS.
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=7.4", "pytest-cov>=4.1", "ruff>=0.5"]
+
+[project.urls]
+Homepage = "https://github.com/pthaicapital/trading-risk-monitor"
+Issues = "https://github.com/pthaicapital/trading-risk-monitor/issues"
+
+[project.scripts]
+risk-monitor = "risk_monitor.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/risk_monitor"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-q --strict-markers"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+ignore = [
+    "E501",    # line length is handled by the formatter
+    "RUF001",  # ambiguous unicode in prose comments
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["B011"]
+
+[tool.coverage.run]
+source = ["src/risk_monitor"]
+branch = true
