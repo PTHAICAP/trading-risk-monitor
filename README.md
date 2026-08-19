@@ -6,11 +6,11 @@ A funded-account guard that sits between a strategy and the broker: it answers
 *may I open this position*, *should I stop for the day*, and *am I about to
 breach* — before the firm answers those questions for you.
 
-[![CI](https://github.com/pthaicapital/trading-risk-monitor/actions/workflows/ci.yml/badge.svg)](https://github.com/pthaicapital/trading-risk-monitor/actions/workflows/ci.yml)
+[![CI](https://github.com/PTHAICAP/trading-risk-monitor/actions/workflows/ci.yml/badge.svg)](https://github.com/PTHAICAP/trading-risk-monitor/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12-blue)](https://www.python.org/)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-**[Live demo →](https://pthaicapital.github.io/trading-risk-monitor/)** (replays a
+**[Live demo →](https://pthaicap.github.io/trading-risk-monitor/)** (replays a
 simulated 30-day challenge; no login, no account required)
 
 ---
@@ -61,13 +61,13 @@ across 300k+ accounts and 10 firms. Cited for context only.</sub>
 ## Install
 
 ```bash
-pip install git+https://github.com/pthaicapital/trading-risk-monitor.git
+pip install git+https://github.com/PTHAICAP/trading-risk-monitor.git
 ```
 
 Or clone for development:
 
 ```bash
-git clone https://github.com/pthaicapital/trading-risk-monitor.git
+git clone https://github.com/PTHAICAP/trading-risk-monitor.git
 cd trading-risk-monitor
 pip install -e ".[dev]"
 pytest
@@ -257,7 +257,7 @@ an unhandled exception inside the trading loop.
 
 This is a **risk layer**, not a trading system. It contains no signal
 generation, no entry logic and no broker connection. Feed it account state
-from wherever you get it — [mt5-python-bridge](https://github.com/pthaicapital/mt5-python-bridge)
+from wherever you get it — [mt5-python-bridge](https://github.com/PTHAICAP/mt5-python-bridge)
 does that for MetaTrader 5.
 
 Not affiliated with, endorsed by, or connected to any proprietary trading
